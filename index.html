@@ -144,7 +144,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 window.mannotecTarefaIA=async()=>{
   const destino=(document.getElementById("destino")||{}).value||"".trim();
   if(!destino)throw new Error("Preenche primeiro o destino, dias e orçamento.");
-  return mannotecIA.groq("Monta um roteiro real dia a dia em português para "+destino+", "+(document.getElementById("dias")||{}).value||""+" dias, "+(document.getElementById("viajantes")||{}).value||""+" viajantes, orçamento total "+(document.getElementById("orcamento")||{}).value||""+" €, estilo "+(document.getElementById("estilo")||{}).value||""+", interesses: "+(document.getElementById("interesses")||{}).value||""+". Usa lugares reais, ordem geográfica sensata, custos estimados em intervalos (nunca preços exatos inventados) somando dentro do orçamento, e avisa o que precisa de reserva antecipada. Se não tiveres a certeza de um horário ou preço, diz que é para confirmar.");
+  return mannotecIA.groq("Monta um roteiro real dia a dia em português. Destino: "+destino+". Duração: "+(document.getElementById("dias")||{}).value||""+" dias. Viajantes: "+(document.getElementById("viajantes")||{}).value||""+". Orçamento total: "+(document.getElementById("orcamento")||{}).value||""+" €. Estilo: "+(document.getElementById("estilo")||{}).value||""+". Interesses: "+(document.getElementById("interesses")||{}).value||""+". Usa lugares reais, ordem geográfica sensata, custos estimados em intervalos (nunca preços exatos inventados) somando dentro do orçamento, e avisa o que precisa de reserva antecipada. Se não tiveres a certeza de um horário ou preço, diz que é para confirmar.");
 };
 </script>
 
@@ -183,7 +183,7 @@ async function ia(prompt,imagemDataUrl){
     method:"POST",
     headers:Object.assign({"Content-Type":"application/json"},k?{"Authorization":"Bearer "+k}:{}),
     body:JSON.stringify({model:modelo,
-      messages:[{role:"system",content:"Responde em português. Nunca inventes factos, preços, datas ou qualificações: usa só os dados fornecidos e assinala o que falta."},
+      messages:[{role:"system",content:"Responde em português. Usa o teu conhecimento geral real (lugares, práticas, faixas de custo) para ajudar; nunca inventes dados do utilizador, preços exatos, horários exatos nem qualificações. Custos e horários vão como estimativas em intervalos, assinalados para confirmar. Se faltar um dado essencial do utilizador, assume a opção mais comum, diz a suposição numa linha e entrega o resultado mesmo assim — não recuses nem devolvas só perguntas."},
                 {role:"user",content:conteudo}],temperature:0.4})
   });
   const d=await r.json().catch(()=>({}));
