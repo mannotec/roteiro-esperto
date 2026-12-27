@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro Esperto — Mannotec</title>
+<meta name="description" content="A viagem dia a dia dentro do orçamento: divisão de custos, plano por dia e mapa.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14532d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f0f7f1;--card:#fff;--ink:#12241a;--mut:#5d7266;--acc:#1e9e57;--acc2:#14532d;--line:#d5e8da}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;padding:22px 16px}
+header h1{margin:0;font-size:26px}header p{margin:6px 0 0;opacity:.94;max-width:640px}
+main{max-width:880px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{font-weight:650;display:block;margin:12px 0 6px}label:first-child{margin-top:0}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;background:#fff}
+textarea{min-height:90px;resize:vertical}
+.hint{color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:10px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--acc);color:#fff}
+button.sec{background:#def2e4;color:var(--acc2)}
+pre{white-space:pre-wrap;background:#eef8f0;border:1px solid var(--line);border-radius:10px;padding:14px;font:inherit;line-height:1.55}
+.err{color:#a11;font-weight:650}
+footer{color:var(--mut);text-align:center;padding:8px 16px 28px;font-size:14px}
+@media print{header,.no-print{display:none}body{background:#fff}.card{border:0}}
+</style>
+</head>
+<body>
+<header>
+<h1>Roteiro Esperto</h1>
+<p>Destino, dias e orçamento: a ferramenta divide o dinheiro por alojamento, comida, transporte e atividades, e monta o esqueleto dia a dia.</p>
+</header>
+<main>
+<section class="card no-print">
+<label for="destino">Destino</label>
+<input id="destino" placeholder="Ex.: Cáceres, Espanha">
+<label for="dias">Quantos dias?</label>
+<input id="dias" type="number" min="1" max="30" value="2">
+<label for="orcamento">Orçamento total (€)</label>
+<input id="orcamento" inputmode="decimal" placeholder="Ex.: 300">
+<label for="viajantes">Viajantes</label>
+<input id="viajantes" type="number" min="1" max="10" value="2">
+<label for="estilo">Estilo</label>
+<select id="estilo"><option>Económico</option><option>Equilibrado</option><option>Conforto</option></select>
+<label for="interesses">Interesses (separados por vírgula)</label>
+<input id="interesses" placeholder="Ex.: centro histórico, comida local, natureza">
+</section>
+<div class="row no-print">
+<button id="gerar">Montar roteiro</button>
+<button class="sec" id="exemplo">Ver com exemplo</button>
+</div>
+<p class="err" id="erro" role="alert"></p>
+<section class="card" id="resultado" hidden>
+<pre id="roteiro"></pre>
+<div class="row no-print">
+<button class="sec" data-copy>Copiar roteiro</button>
+<button class="sec" id="mapa">Abrir no mapa</button>
+<button class="sec" onclick="window.print()">Imprimir / guardar PDF</button>
+<button class="sec" id="baixar">Descarregar (.md)</button>
+<button class="sec" id="exportar">Exportar dados (JSON)</button>
+<button class="sec" id="importarBtn">Importar dados</button>
+<input type="file" id="importar" accept="application/json" hidden>
+<button class="sec" id="prompt">Copiar prompt para IA</button>
+</div>
+<p class="hint">Os valores são uma divisão de planeamento, não preços reais. O prompt gera o roteiro detalhado com lugares reais numa IA — confirma horários e preços antes de ir.</p>
+</section>
+</main>
+<footer>Um produto <a href="https://github.com/mannotec">Mannotec</a> · Contacto: nascimentodeoliveirawellison@gmail.com</footer>
+<script>
+const $=id=>document.getElementById(id);
+const CAMPOS=["destino","dias","orcamento","viajantes","estilo","interesses"];
+const eur=n=>n.toFixed(2).replace(".",",")+" €";
+function gerar(){
+  const destino=$("destino").value.trim(),dias=Math.max(1,parseInt($("dias").value)||1),
+        orc=parseFloat(($("orcamento").value||"").replace(",",".")),viaj=Math.max(1,parseInt($("viajantes").value)||1),
+        estilo=$("estilo").value,interesses=$("interesses").value.trim();
+  if(!destino||!(orc>0)){$("erro").textContent="Preenche o destino e o orçamento total.";return;}
+  $("erro").textContent="";
+  const pct=estilo==="Económico"?{aloj:35,comida:30,transp:15,ativ:10,reserva:10}
+          :estilo==="Conforto"?{aloj:45,comida:25,transp:12,ativ:13,reserva:5}
+          :{aloj:40,comida:28,transp:14,ativ:11,reserva:7};
+  const v=p=>orc*p/100;
+  const noites=Math.max(0,dias-1);
+  let diasTxt="";
+  for(let d=1;d<=dias;d++){
+    diasTxt+="\nDIA "+d+(d===1?" — chegada":d===dias?" — despedida":"")+"\n"+
+      "  Manhã: "+(d===1?"chegar, deixar malas, primeira volta a pé":"ponto principal do dia (chegar cedo, sem filas)")+"\n"+
+      "  Almoço: comida local dentro de "+eur(v(pct.comida)/dias/viaj)+" por pessoa\n"+
+      "  Tarde: "+(interesses?"explorar: "+interesses.split(",")[ (d-1)%interesses.split(",").length ].trim():"bairro a pé, miradouro, café")+"\n"+
+      "  Noite: jantar leve + preparar o dia seguinte\n";
+  }
+  $("roteiro").textContent=
+"ROTEIRO — "+destino.toUpperCase()+"\n"+dias+" dia(s) · "+viaj+" viajante(s) · estilo "+estilo.toLowerCase()+"\n\n"+
+"ORÇAMENTO ("+eur(orc)+" no total, "+eur(orc/viaj)+" por pessoa)\n"+
+"• Alojamento ("+pct.aloj+"%): "+eur(v(pct.aloj))+(noites?" — até "+eur(v(pct.aloj)/noites)+" por noite":"")+"\n"+
+"• Comida ("+pct.comida+"%): "+eur(v(pct.comida))+" — "+eur(v(pct.comida)/dias/viaj)+" por pessoa/dia\n"+
+"• Transporte ("+pct.transp+"%): "+eur(v(pct.transp))+"\n"+
+"• Atividades ("+pct.ativ+"%): "+eur(v(pct.ativ))+"\n"+
+"• Reserva ("+pct.reserva+"%): "+eur(v(pct.reserva))+" — não mexer, é para imprevistos\n"+
+diasTxt+
+"\nANTES DE IR\n☐ Alojamento reservado dentro do teto por noite\n☐ Transporte de ida e volta confirmado\n☐ Documentos e cartões\n☐ Mapa offline descarregado";
+  window._prompt="Monta um roteiro real dia a dia para "+destino+", "+dias+" dias, "+viaj+" viajantes, orçamento total "+eur(orc)+", estilo "+estilo.toLowerCase()+(interesses?", interesses: "+interesses:"")+". Usa lugares reais, ordem geográfica sensata, custos estimados por item somando dentro do orçamento, e avisa o que precisa de reserva antecipada. Não inventes preços exatos: dá intervalos.";
+  $("mapa").onclick=()=>window.open("https://www.google.com/maps/search/"+encodeURIComponent(destino+" pontos de interesse"),"_blank");
+  $("resultado").hidden=false;$("resultado").scrollIntoView({behavior:"smooth"});
+}
+$("gerar").onclick=gerar;
+$("exemplo").onclick=()=>{$("destino").value="Cáceres, Espanha";$("dias").value="2";$("orcamento").value="300";$("viajantes").value="2";$("estilo").value="Económico";$("interesses").value="centro histórico, comida local, miradouros";gerar();};
+function baixar(nome,texto,tipo){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([texto],{type:tipo}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+async function copiar(texto,btn){try{await navigator.clipboard.writeText(texto);const t=btn.textContent;btn.textContent="Copiado ✓";setTimeout(()=>btn.textContent=t,2000);}catch(e){$("erro").textContent="Não consegui copiar automaticamente. Seleciona o texto e copia manualmente.";}}
+document.querySelector("[data-copy]").onclick=e=>copiar($("roteiro").textContent,e.target);
+$("baixar").onclick=()=>baixar("roteiro.md",$("roteiro").textContent,"text/markdown");
+$("exportar").onclick=()=>{const d={};CAMPOS.forEach(k=>d[k]=$(k).value);baixar("roteiro-dados.json",JSON.stringify(d,null,2),"application/json");};
+$("importarBtn").onclick=()=>$("importar").click();
+$("importar").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());CAMPOS.forEach(k=>{if(d[k]!=null)$(k).value=d[k];});gerar();}catch(_){$("erro").textContent="Ficheiro inválido. Importa um JSON exportado por esta ferramenta.";}};
+$("prompt").onclick=e=>copiar(window._prompt||"",e.target);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
